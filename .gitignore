@@ -1,0 +1,4 @@
+__pycache__/
+.env
+*.pyc
+backend/app/data_store.json

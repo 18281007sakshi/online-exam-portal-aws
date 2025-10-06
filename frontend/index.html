@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Exam Portal</title>
+  <style>
+    body{font-family:Segoe UI, Tahoma, Verdana; max-width:900px;margin:20px auto;background:#f8f9fa;padding:20px}
+    .exam-section{background:#fff;padding:18px;border-radius:10px;box-shadow:0 0 8px rgba(0,0,0,0.05)}
+    .question{margin-bottom:16px;border:1px solid #eee;padding:12px;border-radius:8px;background:#fafafa}
+    button{background:#007bff;color:#fff;padding:10px 16px;border-radius:6px;border:none;cursor:pointer}
+    pre{background:#222;color:#0f0;padding:12px;border-radius:6px;white-space:pre-wrap}
+  </style>
+</head>
+<body>
+  <h1>Online Exam Portal</h1>
+  <div class="exam-section" id="exam-container">Loading exam...</div>
+  <div style="margin-top:14px">
+    <label>Name</label><br/><input id="student_name" type="text" style="width:100%;padding:8px"/><br/>
+    <label>Email</label><br/><input id="student_email" type="email" style="width:100%;padding:8px"/><br/><br/>
+    <button id="submitBtn">Submit Exam</button>
+  </div>
+  <pre id="result"></pre>
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    const EXAM_ID = "demo-exam-1";
+    async function fetchExam(){ try{ const res=await fetch(`${API_BASE}/exam/${EXAM_ID}`); if(!res.ok){document.getElementById('exam-container').innerText='Exam not found'} else {const exam=await res.json(); renderExam(exam)} }catch(e){document.getElementById('exam-container').innerText='Backend not reachable'} }
+    function renderExam(exam){ const c=document.getElementById('exam-container'); c.innerHTML=`<h2>${exam.title}</h2><p>${exam.description||''}</p>`; exam.questions.forEach(q=>{ const d=document.createElement('div'); d.className='question'; let html=`<p><strong>${q.text}</strong></p>`; if(q.type==='mcq'){ q.options.forEach((opt,idx)=>{ html+=`<label><input type="radio" name="q-${q.id}" value="${idx}"/> ${opt}</label><br/>` }) } else { html+=`<textarea id="ans-${q.id}" rows="4" style="width:100%"></textarea>` } d.innerHTML=html; c.appendChild(d) }) }
+    async function submitExam(){ const name=document.getElementById('student_name').value.trim(); if(!name){alert('Enter name');return} const email=document.getElementById('student_email').value.trim(); const res=await fetch(`${API_BASE}/exam/${EXAM_ID}`); if(!res.ok){alert('Exam not found');return} const exam=await res.json(); const answers=exam.questions.map(q=>{ if(q.type==='mcq'){ const sel=document.querySelector(`input[name="q-${q.id}"]:checked`); return {question_id:q.id, selected_option: sel?parseInt(sel.value):null} } else { const text=document.getElementById(`ans-${q.id}`).value; return {question_id:q.id, answer_text:text} } }); const payload={exam_id:EXAM_ID, student_name:name, student_email:email, answers}; const r=await fetch(`${API_BASE}/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const data=await r.json(); document.getElementById('result').textContent=JSON.stringify(data,null,2) }
+    document.getElementById('submitBtn').addEventListener('click',submitExam); fetchExam();
+  </script>
+</body>
+</html>
